@@ -145,13 +145,3 @@ This repo's job is to **fail loudly and publish a failure signal a machine can r
 Healing is deliberately **out-of-band**. [Ali0600/self-healing-script](https://github.com/Ali0600/self-healing-script) watches for that issue on the Mac, downloads the run's artifact, and runs headless Claude Code against it. That means subscription auth instead of API billing, and a home IP address the target sites actually serve.
 
 **The contract to keep:** the `scrape-failure` issue label, the `scrape-failure-<run_id>` artifact name, and the `failure.json` shape. Change any of those and the local healer breaks.
-
-## Experience Gained
-
-- Ran a scraper backend with no servers: GitHub Actions is the runtime, the git repo is the database, and `raw.githubusercontent.com` is the CDN, for about $0/year.
-- Wrote 1 Playwright scraper (`packages/scrapers/src/uniqlo.ts`) whose latest committed snapshot (`data/uniqlo-de-men.json`) holds 139 sale products.
-- Scheduled the scrape once a day at 05:17 UTC behind a non-cancelling concurrency group, so overlapping runs queue instead of racing on `git push`.
-- Made failures machine-readable: a broken scrape uploads a 4 KB HTML snippet plus a `failure.json`, exits non-zero, and opens 1 deduplicated `scrape-failure` issue that a separate self-healing tool consumes and a healthy run closes.
-- Gated the OTA publish (`.github/workflows/eas-update.yml`) behind 2 checks: it runs via `workflow_run` only after CI succeeds and only for `event == push`, with the concurrency group keyed on `head_sha` so a later merge cannot cancel an earlier publish.
-- Scoped workflow tokens to the least they need: `scrape.yml` gets 2 write permissions (`contents`, `issues`) and `eas-update.yml` gets `contents: read` only.
-- Sent push notifications with no push infrastructure: the job diffs the snapshot and POSTs to Expo's push API, and 1 repo secret (`EXPO_PUSH_TOKEN`) is the whole setup.
